@@ -1349,21 +1349,6 @@
         </div>
       </div>
 
-      <!-- مصاريف المشاريع حسب التيم ليدر -->
-      <div id="leaderProjectsExpensesSection" class="sys-card p-4 sm:p-5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <i data-lucide="folder-kanban" class="lucide-inline text-sky-400"></i>
-            <span class="text-xs font-black text-white">مصاريف المشاريع حسب التيم ليدر</span>
-            <span class="text-[10px] text-slate-400 font-bold">(اضغط على أي مشروع لفلترة الجدول)</span>
-          </div>
-          <button type="button" id="btnResetLeaderProjectFilter" onclick="window.SysconLeaderProjects && window.SysconLeaderProjects.selectProject('ALL')" class="hidden sys-btn-sm bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">
-            <span>عرض كل المشاريع</span>
-          </button>
-        </div>
-        <div id="leaderProjectsCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-      </div>
-
       <!-- رسم بياني لحركة المصروفات خلال 7 أيام -->
       <div class="sys-card p-4 sm:p-5 space-y-2">
         <div class="flex items-center justify-between">
@@ -6715,7 +6700,7 @@
       const fromV = document.getElementById('kpiDateFrom')?.value || '';
       const toV = document.getElementById('kpiDateTo')?.value || '';
 
-      const base = window.cachedClearancesList.filter(s => {
+      const baseBeforeProj = window.cachedClearancesList.filter(s => {
         if (String(s.status || '').toUpperCase() === 'REJECTED') return false;
         if (deptF !== 'ALL' && s.department !== deptF) return false;
         if (!withinDateRange(s, fromV, toV)) return false;
@@ -6723,6 +6708,11 @@
         if (kpiSectorFilter !== 'ALL' && sec !== kpiSectorFilter) return false;
         return true;
       });
+
+      const activeKpiProj = (window.SysconLeaderProjects && window.SysconLeaderProjects.activeProject) || 'ALL';
+      const base = (activeKpiProj !== 'ALL' && window.SysconLeaderProjects)
+        ? baseBeforeProj.filter(s => window.SysconLeaderProjects.matchesProject(s, activeKpiProj))
+        : baseBeforeProj;
 
       activeEvaluatedSitesMap = {};
       let tOpex = 0, tBom = 0, tRework = 0, repCnt = 0;
@@ -6800,7 +6790,24 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <!-- مصاريف المشاريع حسب التيم ليدر (داخل مؤشرات الأداء) -->
+          <div id="kpiLeaderProjectsSection" class="bg-slate-950/60 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="folder-kanban" class="lucide-inline text-sky-400"></i>
+                <span class="text-xs font-black text-white">مصاريف المشاريع حسب التيم ليدر</span>
+                <span class="text-[10px] text-slate-400 font-bold">(اضغط على أي مشروع لفلترة مؤشرات الأداء)</span>
+              </div>
+              <button type="button" id="btnResetLeaderProjectFilter" onclick="window.SysconLeaderProjects && window.SysconLeaderProjects.selectProject('ALL')" class="${activeKpiProj === 'ALL' ? 'hidden' : ''} sys-btn-sm bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">
+                <span>عرض كل المشاريع</span>
+              </button>
+            </div>
+            <div id="leaderProjectsCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              ${window.SysconLeaderProjects ? window.SysconLeaderProjects.buildCardsHtml(baseBeforeProj) : ''}
+            </div>
+          </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl"><span class="text-xs text-slate-400 font-bold">التكلفة الكلية</span><div class="text-xl font-black text-emerald-400 font-mono mt-1">${(tOpex + tBom).toLocaleString()} ج.م</div></div>
             <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl"><span class="text-xs text-slate-400 font-bold">تكلفة الخامات (BOM)</span><div class="text-xl font-black text-purple-400 font-mono mt-1">${tBom.toLocaleString()} ج.م</div></div>
             <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl"><span class="text-xs text-slate-400 font-bold">المصاريف النقدية (OPEX)</span><div class="text-xl font-black text-sky-400 font-mono mt-1">${tOpex.toLocaleString()} ج.م</div></div>
@@ -8209,14 +8216,7 @@
       try { window.renderSysconWeeklyChart(baseList); } catch (e) {}
     }
 
-    if (window.SysconLeaderProjects && typeof window.SysconLeaderProjects.renderCards === 'function') {
-      try { window.SysconLeaderProjects.renderCards(baseList); } catch (e) {}
-    }
-
-    const activeProjKey = (window.SysconLeaderProjects && window.SysconLeaderProjects.activeProject) || 'ALL';
-
     const filtered = baseList.filter(s => {
-      if (activeProjKey !== 'ALL' && window.SysconLeaderProjects && !window.SysconLeaderProjects.matchesProject(s, activeProjKey)) return false;
       const st = String(s.status || 'PENDING').toUpperCase();
       if (stF !== 'ALL' && st !== stF) return false;
       if (stageF === 'DUPLICATES_ONLY') {
@@ -12497,8 +12497,7 @@
     {
       key: 'TDD',
       title: 'TDD',
-      leaderLabel: 'م. ياسر عواد',
-      accent: 'sky',
+      fallbackLabel: 'م. ياسر عواد',
       borderCls: 'border-sky-500/40',
       activeBorderCls: 'border-sky-400 ring-2 ring-sky-500/40 bg-sky-950/30',
       badgeCls: 'bg-sky-950 text-sky-300 border-sky-700/70',
@@ -12508,8 +12507,7 @@
     {
       key: 'SRAN',
       title: 'SRAN',
-      leaderLabel: 'م. محمد عزاوي',
-      accent: 'purple',
+      fallbackLabel: 'م. محمد عزاوي',
       borderCls: 'border-purple-500/40',
       activeBorderCls: 'border-purple-400 ring-2 ring-purple-500/40 bg-purple-950/30',
       badgeCls: 'bg-purple-950 text-purple-300 border-purple-700/70',
@@ -12519,8 +12517,7 @@
     {
       key: 'NEW_SITE',
       title: 'New Site',
-      leaderLabel: 'م. محمود يسري',
-      accent: 'emerald',
+      fallbackLabel: 'م. محمود يسري',
       borderCls: 'border-emerald-500/40',
       activeBorderCls: 'border-emerald-400 ring-2 ring-emerald-500/40 bg-emerald-950/30',
       badgeCls: 'bg-emerald-950 text-emerald-300 border-emerald-700/70',
@@ -12530,8 +12527,7 @@
     {
       key: 'WE_ETISALAT',
       title: 'WE & Etisalat',
-      leaderLabel: 'م. محمد الشيخ',
-      accent: 'amber',
+      fallbackLabel: 'م. محمد الشيخ',
       borderCls: 'border-amber-500/40',
       activeBorderCls: 'border-amber-400 ring-2 ring-amber-500/40 bg-amber-950/30',
       badgeCls: 'bg-amber-950 text-amber-300 border-amber-700/70',
@@ -12551,19 +12547,75 @@
       .toLowerCase();
   }
 
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // جلب اسم التيم ليدر بالصيغة المطابقة تماماً لقائمة اختيار الليدر في البرنامج
+  function resolveRegisteredLeader(proj) {
+    const users = Array.isArray(window.cachedUsersList) ? window.cachedUsersList : [];
+    const leaderUsers = users.filter(u => u && !u.isSystemConfigDoc && (String(u.role || '').toLowerCase() === 'leader' || String(u.email || '').toLowerCase().includes('yasser.awad')));
+    const searchPool = leaderUsers.length > 0 ? leaderUsers : users.filter(u => u && !u.isSystemConfigDoc);
+
+    for (const u of searchPool) {
+      const displayName = String(u.name || u.fullName || '').trim();
+      const hay = normTxt(`${displayName} ${u.email || ''}`);
+      if (hay && proj.patterns.some(pat => hay.includes(normTxt(pat)))) {
+        return {
+          displayName: displayName || proj.fallbackLabel,
+          id: String(u.id || '').trim(),
+          email: String(u.email || '').toLowerCase().trim()
+        };
+      }
+    }
+
+    // لو لسه قايمة المستخدمين ما حملتش، نتحقق من خيارات قائمة التيم ليدر في الواجهة أو التصفيات
+    const sel = document.getElementById('engLeaderName');
+    if (sel && sel.options) {
+      for (const opt of sel.options) {
+        const val = String(opt.value || '').trim();
+        const em = String(opt.getAttribute('data-email') || '').toLowerCase().trim();
+        const hay = normTxt(`${val} ${em}`);
+        if (hay && proj.patterns.some(pat => hay.includes(normTxt(pat)))) {
+          return { displayName: val || proj.fallbackLabel, id: String(opt.getAttribute('data-id') || '').trim(), email: em };
+        }
+      }
+    }
+
+    const sheets = Array.isArray(window.cachedClearancesList) ? window.cachedClearancesList : [];
+    for (const s of sheets) {
+      const tl = String(s.teamLeader || '').trim();
+      const hay = normTxt(`${tl} ${s.teamLeaderEmail || ''}`);
+      if (tl && proj.patterns.some(pat => hay.includes(normTxt(pat)))) {
+        return { displayName: tl, id: String(s.teamLeaderId || '').trim(), email: String(s.teamLeaderEmail || '').toLowerCase().trim() };
+      }
+    }
+
+    return { displayName: proj.fallbackLabel, id: '', email: '' };
+  }
+
   function detectProjectKey(sheet) {
     if (!sheet) return null;
-    const raw = normTxt(`${sheet.teamLeader || ''} ${sheet.leaderName || ''} ${sheet.teamLeaderEmail || ''}`);
-    if (!raw) return null;
+    const sId = String(sheet.teamLeaderId || '').trim();
+    const sEm = String(sheet.teamLeaderEmail || '').toLowerCase().trim();
+    const sRaw = normTxt(`${sheet.teamLeader || ''} ${sheet.leaderName || ''} ${sEm}`);
+
     for (const p of PROJECTS) {
-      if (p.patterns.some(pat => raw.includes(normTxt(pat)))) return p.key;
+      const reg = resolveRegisteredLeader(p);
+      if (sId && reg.id && sId === reg.id) return p.key;
+      if (sEm && reg.email && sEm === reg.email) return p.key;
+      if (sRaw && reg.displayName && normTxt(sheet.teamLeader || '') === normTxt(reg.displayName)) return p.key;
+      if (sRaw && p.patterns.some(pat => sRaw.includes(normTxt(pat)))) return p.key;
     }
     return null;
   }
 
   function calcStats(sheets) {
     const map = {};
-    PROJECTS.forEach(p => { map[p.key] = { ...p, count: 0, adv: 0, exp: 0 }; });
+    PROJECTS.forEach(p => {
+      const reg = resolveRegisteredLeader(p);
+      map[p.key] = { ...p, leaderLabel: reg.displayName, count: 0, adv: 0, exp: 0 };
+    });
     (sheets || []).forEach(s => {
       const st = String(s.status || 'PENDING').toUpperCase().trim();
       if (st === 'REJECTED' || s.isRejected === true) return;
@@ -12585,25 +12637,20 @@
     },
     selectProject(projKey) {
       this.activeProject = (this.activeProject === projKey) ? 'ALL' : projKey;
-      if (typeof window.renderLeaderDashboard === 'function') window.renderLeaderDashboard();
+      if (typeof window.renderKpiAndBomDashboard === 'function') window.renderKpiAndBomDashboard();
     },
-    renderCards(sheets) {
-      const grid = document.getElementById('leaderProjectsCardsGrid');
-      const resetBtn = document.getElementById('btnResetLeaderProjectFilter');
-      if (!grid) return;
+    buildCardsHtml(sheets) {
       const stats = calcStats(sheets);
-      if (resetBtn) resetBtn.classList.toggle('hidden', this.activeProject === 'ALL');
-
-      grid.innerHTML = stats.map(p => {
+      return stats.map(p => {
         const isActive = this.activeProject === p.key;
         return `
           <div onclick="window.SysconLeaderProjects.selectProject('${p.key}')"
-               class="cursor-pointer rounded-2xl p-3.5 bg-slate-950/80 border transition hover:scale-[1.01] ${isActive ? p.activeBorderCls : p.borderCls}">
+               class="cursor-pointer rounded-2xl p-3.5 bg-slate-900/90 border transition hover:scale-[1.01] ${isActive ? p.activeBorderCls : p.borderCls}">
             <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black border ${p.badgeCls}">${p.title}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black border ${p.badgeCls}">${esc(p.title)}</span>
               <span class="text-[10px] font-bold text-slate-400">${p.count} تصفية</span>
             </div>
-            <div class="text-xs font-extrabold text-white mb-1.5">${p.leaderLabel}</div>
+            <div class="text-xs font-extrabold text-white mb-1.5 truncate" title="${esc(p.leaderLabel)}">${esc(p.leaderLabel)}</div>
             <div class="flex items-baseline justify-between border-t border-slate-800/80 pt-2">
               <span class="text-[10px] text-slate-400 font-bold">إجمالي المنصرف</span>
               <span class="text-base font-black font-mono ${p.textCls}">${p.exp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span class="text-[10px] text-slate-400">ج.م</span></span>
@@ -12624,8 +12671,8 @@
         const net = p.adv - p.exp;
         return `
           <tr class="hover:bg-slate-800/40">
-            <td class="py-2.5 px-3 font-black ${p.textCls}">${p.title}</td>
-            <td class="py-2.5 px-3 font-bold text-white">${p.leaderLabel}</td>
+            <td class="py-2.5 px-3 font-black ${p.textCls}">${esc(p.title)}</td>
+            <td class="py-2.5 px-3 font-bold text-white">${esc(p.leaderLabel)}</td>
             <td class="py-2.5 px-3 font-mono text-slate-300">${p.count}</td>
             <td class="py-2.5 px-3 font-mono font-bold text-white">${p.adv.toLocaleString()} ج.م</td>
             <td class="py-2.5 px-3 font-mono font-bold ${p.textCls}">${p.exp.toLocaleString()} ج.م</td>
