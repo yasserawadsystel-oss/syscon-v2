@@ -1349,6 +1349,21 @@
         </div>
       </div>
 
+      <!-- مصاريف المشاريع حسب التيم ليدر -->
+      <div id="leaderProjectsExpensesSection" class="sys-card p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="folder-kanban" class="lucide-inline text-sky-400"></i>
+            <span class="text-xs font-black text-white">مصاريف المشاريع حسب التيم ليدر</span>
+            <span class="text-[10px] text-slate-400 font-bold">(اضغط على أي مشروع لفلترة الجدول)</span>
+          </div>
+          <button type="button" id="btnResetLeaderProjectFilter" onclick="window.SysconLeaderProjects && window.SysconLeaderProjects.selectProject('ALL')" class="hidden sys-btn-sm bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">
+            <span>عرض كل المشاريع</span>
+          </button>
+        </div>
+        <div id="leaderProjectsCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
       <!-- رسم بياني لحركة المصروفات خلال 7 أيام -->
       <div class="sys-card p-4 sm:p-5 space-y-2">
         <div class="flex items-center justify-between">
@@ -2765,6 +2780,18 @@
           <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl"><span class="text-[11px] text-slate-400 font-semibold">إجمالي المنصرف</span><div id="repStatExp" class="text-base font-black text-sky-400 font-mono mt-1">0.00 ج.م</div></div>
           <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl"><span class="text-[11px] text-slate-400 font-semibold">صافي الرصيد</span><div id="repStatNet" class="text-base font-black text-emerald-400 font-mono mt-1">0.00 ج.م</div></div>
           <div class="bg-slate-950 border border-slate-800 p-3 rounded-xl"><span class="text-[11px] text-slate-400 font-semibold">الاستمارات</span><div id="repStatCount" class="text-base font-black text-amber-400 font-mono mt-1">0</div></div>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold text-sky-300">تحليل مصاريف المشاريع حسب التيم ليدر:</h4>
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-right text-xs">
+              <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                <tr><th class="py-2.5 px-3">المشروع</th><th class="py-2.5 px-3">التيم ليدر</th><th class="py-2.5 px-3">التصفيات</th><th class="py-2.5 px-3">العهد</th><th class="py-2.5 px-3">المنصرف</th><th class="py-2.5 px-3">الصافي</th></tr>
+              </thead>
+              <tbody id="reportLeaderProjectsBody" class="divide-y divide-slate-800/60 text-slate-200"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="space-y-2">
@@ -6544,6 +6571,7 @@
       });
       document.getElementById('repStatAdv').innerText = `${tAdv.toLocaleString()} ج.م`;
       document.getElementById('repStatExp').innerText = `${tExp.toLocaleString()} ج.م`;
+      if (window.SysconLeaderProjects && typeof window.SysconLeaderProjects.renderReportTable === 'function') { try { window.SysconLeaderProjects.renderReportTable(list); } catch (e) {} }
       document.getElementById('repStatNet').innerText = `${(tAdv - tExp).toLocaleString()} ج.م`;
       document.getElementById('repStatCount').innerText = `${list.length}`;
 
@@ -8181,7 +8209,14 @@
       try { window.renderSysconWeeklyChart(baseList); } catch (e) {}
     }
 
+    if (window.SysconLeaderProjects && typeof window.SysconLeaderProjects.renderCards === 'function') {
+      try { window.SysconLeaderProjects.renderCards(baseList); } catch (e) {}
+    }
+
+    const activeProjKey = (window.SysconLeaderProjects && window.SysconLeaderProjects.activeProject) || 'ALL';
+
     const filtered = baseList.filter(s => {
+      if (activeProjKey !== 'ALL' && window.SysconLeaderProjects && !window.SysconLeaderProjects.matchesProject(s, activeProjKey)) return false;
       const st = String(s.status || 'PENDING').toUpperCase();
       if (stF !== 'ALL' && st !== stF) return false;
       if (stageF === 'DUPLICATES_ONLY') {
@@ -12455,5 +12490,153 @@
   setTimeout(enhanceSimplePrintOfficerPanel, 300);
 })();
 </script>
+
+<script>
+(function initSysconLeaderProjectsModule() {
+  const PROJECTS = [
+    {
+      key: 'TDD',
+      title: 'TDD',
+      leaderLabel: 'م. ياسر عواد',
+      accent: 'sky',
+      borderCls: 'border-sky-500/40',
+      activeBorderCls: 'border-sky-400 ring-2 ring-sky-500/40 bg-sky-950/30',
+      badgeCls: 'bg-sky-950 text-sky-300 border-sky-700/70',
+      textCls: 'text-sky-400',
+      patterns: ['ياسر عواد', 'عواد', 'ياسر', 'yasser', 'awad']
+    },
+    {
+      key: 'SRAN',
+      title: 'SRAN',
+      leaderLabel: 'م. محمد عزاوي',
+      accent: 'purple',
+      borderCls: 'border-purple-500/40',
+      activeBorderCls: 'border-purple-400 ring-2 ring-purple-500/40 bg-purple-950/30',
+      badgeCls: 'bg-purple-950 text-purple-300 border-purple-700/70',
+      textCls: 'text-purple-400',
+      patterns: ['عزاوي', 'العزاوي', 'محمد عزاوي', 'azzawy', 'azawy', 'elazzawy', 'elazawy', 'azzawi', 'azawi']
+    },
+    {
+      key: 'NEW_SITE',
+      title: 'New Site',
+      leaderLabel: 'م. محمود يسري',
+      accent: 'emerald',
+      borderCls: 'border-emerald-500/40',
+      activeBorderCls: 'border-emerald-400 ring-2 ring-emerald-500/40 bg-emerald-950/30',
+      badgeCls: 'bg-emerald-950 text-emerald-300 border-emerald-700/70',
+      textCls: 'text-emerald-400',
+      patterns: ['محمود يسري', 'يسري', 'yousry', 'yosry', 'yousri', 'yosri']
+    },
+    {
+      key: 'WE_ETISALAT',
+      title: 'WE & Etisalat',
+      leaderLabel: 'م. محمد الشيخ',
+      accent: 'amber',
+      borderCls: 'border-amber-500/40',
+      activeBorderCls: 'border-amber-400 ring-2 ring-amber-500/40 bg-amber-950/30',
+      badgeCls: 'bg-amber-950 text-amber-300 border-amber-700/70',
+      textCls: 'text-amber-400',
+      patterns: ['الشيخ', 'محمد الشيخ', 'sheikh', 'elsheikh', 'elshaikh', 'shaikh']
+    }
+  ];
+
+  function normTxt(s) {
+    return String(s || '')
+      .replace(/^(م|مهندس|eng|تيم ليدر|ليدر|الليدر)[\.\s\/\-:]+/gi, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function detectProjectKey(sheet) {
+    if (!sheet) return null;
+    const raw = normTxt(`${sheet.teamLeader || ''} ${sheet.leaderName || ''} ${sheet.teamLeaderEmail || ''}`);
+    if (!raw) return null;
+    for (const p of PROJECTS) {
+      if (p.patterns.some(pat => raw.includes(normTxt(pat)))) return p.key;
+    }
+    return null;
+  }
+
+  function calcStats(sheets) {
+    const map = {};
+    PROJECTS.forEach(p => { map[p.key] = { ...p, count: 0, adv: 0, exp: 0 }; });
+    (sheets || []).forEach(s => {
+      const st = String(s.status || 'PENDING').toUpperCase().trim();
+      if (st === 'REJECTED' || s.isRejected === true) return;
+      const pk = detectProjectKey(s);
+      if (!pk || !map[pk]) return;
+      map[pk].count++;
+      map[pk].adv += parseFloat(s.advanceAmount) || 0;
+      map[pk].exp += (s.items || []).reduce((a, b) => a + (parseFloat(b.amount) || 0), 0);
+    });
+    return PROJECTS.map(p => map[p.key]);
+  }
+
+  window.SysconLeaderProjects = {
+    activeProject: 'ALL',
+    detectProjectKey,
+    matchesProject(sheet, projKey) {
+      if (!projKey || projKey === 'ALL') return true;
+      return detectProjectKey(sheet) === projKey;
+    },
+    selectProject(projKey) {
+      this.activeProject = (this.activeProject === projKey) ? 'ALL' : projKey;
+      if (typeof window.renderLeaderDashboard === 'function') window.renderLeaderDashboard();
+    },
+    renderCards(sheets) {
+      const grid = document.getElementById('leaderProjectsCardsGrid');
+      const resetBtn = document.getElementById('btnResetLeaderProjectFilter');
+      if (!grid) return;
+      const stats = calcStats(sheets);
+      if (resetBtn) resetBtn.classList.toggle('hidden', this.activeProject === 'ALL');
+
+      grid.innerHTML = stats.map(p => {
+        const isActive = this.activeProject === p.key;
+        return `
+          <div onclick="window.SysconLeaderProjects.selectProject('${p.key}')"
+               class="cursor-pointer rounded-2xl p-3.5 bg-slate-950/80 border transition hover:scale-[1.01] ${isActive ? p.activeBorderCls : p.borderCls}">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black border ${p.badgeCls}">${p.title}</span>
+              <span class="text-[10px] font-bold text-slate-400">${p.count} تصفية</span>
+            </div>
+            <div class="text-xs font-extrabold text-white mb-1.5">${p.leaderLabel}</div>
+            <div class="flex items-baseline justify-between border-t border-slate-800/80 pt-2">
+              <span class="text-[10px] text-slate-400 font-bold">إجمالي المنصرف</span>
+              <span class="text-base font-black font-mono ${p.textCls}">${p.exp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span class="text-[10px] text-slate-400">ج.م</span></span>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-400 mt-1">
+              <span>العهد: <strong class="text-slate-200 font-mono">${p.adv.toLocaleString()}</strong></span>
+              <span>الصافي: <strong class="font-mono ${(p.adv - p.exp) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${(p.adv - p.exp).toLocaleString()}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    },
+    renderReportTable(sheets) {
+      const tbody = document.getElementById('reportLeaderProjectsBody');
+      if (!tbody) return;
+      const stats = calcStats(sheets);
+      tbody.innerHTML = stats.map(p => {
+        const net = p.adv - p.exp;
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2.5 px-3 font-black ${p.textCls}">${p.title}</td>
+            <td class="py-2.5 px-3 font-bold text-white">${p.leaderLabel}</td>
+            <td class="py-2.5 px-3 font-mono text-slate-300">${p.count}</td>
+            <td class="py-2.5 px-3 font-mono font-bold text-white">${p.adv.toLocaleString()} ج.م</td>
+            <td class="py-2.5 px-3 font-mono font-bold ${p.textCls}">${p.exp.toLocaleString()} ج.م</td>
+            <td class="py-2.5 px-3 font-mono font-bold ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${net.toLocaleString()} ج.م</td>
+          </tr>
+        `;
+      }).join('');
+    }
+  };
+})();
+</script>
+
 </body>
 </html>
