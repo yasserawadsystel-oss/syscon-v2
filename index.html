@@ -309,8 +309,7 @@
 
       // أداة نقل الداتا من Firebase إلى Supabase بضغطة واحدة
       window.sysconMigrateFirebaseToSupabase = async function() {
-        if (!confirm("سيتم سحب كافة البيانات من Firebase (المستخدمين، التصفيات، الإعدادات، صور الفواتير) ونسخها إلى Supabase الآن.
-هل تريد المتابعة؟")) return;
+        if (!confirm("سيتم سحب كافة البيانات من Firebase (المستخدمين، التصفيات، الإعدادات، صور الفواتير) ونسخها إلى Supabase الآن.\nهل تريد المتابعة؟")) return;
         const cols = ['user_accounts', 'clearance_sheets', 'system_config', 'engineer_notifications', 'clearance_receipts', 'approval_requests'];
         let total = 0;
         try {
@@ -335,10 +334,7 @@
           location.reload();
         } catch (err) {
           if (typeof window._sysconDbErrorBanner === 'function') window._sysconDbErrorBanner('', false);
-          alert("⚠️ تعذر النقل المباشر من Firebase (ربما بسبب انتهاء كوتا Firebase اليومية):
-" + (err?.message || err) + "
-
-يمكنك استخدام «استيراد نسخة JSON» أو المحاولة بعد تصفير العداد الساعة 10 صباحاً.");
+          alert("⚠️ تعذر النقل المباشر من Firebase (ربما بسبب انتهاء كوتا Firebase اليومية):\n" + (err?.message || err) + "\n\nيمكنك استخدام «استيراد نسخة JSON» أو المحاولة بعد تصفير العداد الساعة 10 صباحاً.");
         }
       };
 
