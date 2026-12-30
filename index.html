@@ -12497,42 +12497,42 @@
     {
       key: 'TDD',
       title: 'TDD',
-      fallbackLabel: 'م. ياسر عواد',
+      leaderLabel: 'Yasser awad & Mohamed Salah El-Din',
       borderCls: 'border-sky-500/40',
       activeBorderCls: 'border-sky-400 ring-2 ring-sky-500/40 bg-sky-950/30',
       badgeCls: 'bg-sky-950 text-sky-300 border-sky-700/70',
       textCls: 'text-sky-400',
-      patterns: ['ياسر عواد', 'عواد', 'ياسر', 'yasser', 'awad']
+      patterns: ['yasser awad', 'yasser', 'awad', 'ياسر عواد', 'ياسر', 'عواد', 'mohamed salah el-din', 'mohamed salah eldin', 'mohamed salah', 'salah el-din', 'salah eldin', 'محمد صلاح الدين', 'محمد صلاح', 'صلاح الدين']
     },
     {
       key: 'SRAN',
       title: 'SRAN',
-      fallbackLabel: 'م. محمد عزاوي',
+      leaderLabel: 'Mohamed Elzawy',
       borderCls: 'border-purple-500/40',
       activeBorderCls: 'border-purple-400 ring-2 ring-purple-500/40 bg-purple-950/30',
       badgeCls: 'bg-purple-950 text-purple-300 border-purple-700/70',
       textCls: 'text-purple-400',
-      patterns: ['عزاوي', 'العزاوي', 'محمد عزاوي', 'azzawy', 'azawy', 'elazzawy', 'elazawy', 'azzawi', 'azawi']
+      patterns: ['mohamed elzawy', 'elzawy', 'el-zawy', 'el zawy', 'zawy', 'elzawi', 'azzawy', 'azawy', 'elazzawy', 'عزاوي', 'العزاوي', 'محمد عزاوي']
     },
     {
       key: 'NEW_SITE',
       title: 'New Site',
-      fallbackLabel: 'م. محمود يسري',
+      leaderLabel: 'Mahmoud Youssry',
       borderCls: 'border-emerald-500/40',
       activeBorderCls: 'border-emerald-400 ring-2 ring-emerald-500/40 bg-emerald-950/30',
       badgeCls: 'bg-emerald-950 text-emerald-300 border-emerald-700/70',
       textCls: 'text-emerald-400',
-      patterns: ['محمود يسري', 'يسري', 'yousry', 'yosry', 'yousri', 'yosri']
+      patterns: ['mahmoud youssry', 'youssry', 'yousry', 'youssri', 'yousri', 'yosry', 'محمود يسري', 'يسري']
     },
     {
       key: 'WE_ETISALAT',
       title: 'WE & Etisalat',
-      fallbackLabel: 'م. محمد الشيخ',
+      leaderLabel: 'Mohamed El-Sheikh',
       borderCls: 'border-amber-500/40',
       activeBorderCls: 'border-amber-400 ring-2 ring-amber-500/40 bg-amber-950/30',
       badgeCls: 'bg-amber-950 text-amber-300 border-amber-700/70',
       textCls: 'text-amber-400',
-      patterns: ['الشيخ', 'محمد الشيخ', 'sheikh', 'elsheikh', 'elshaikh', 'shaikh']
+      patterns: ['mohamed el-sheikh', 'el-sheikh', 'elsheikh', 'el sheikh', 'sheikh', 'elshaikh', 'shaikh', 'الشيخ', 'محمد الشيخ']
     }
   ];
 
@@ -12551,61 +12551,12 @@
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  // جلب اسم التيم ليدر بالصيغة المطابقة تماماً لقائمة اختيار الليدر في البرنامج
-  function resolveRegisteredLeader(proj) {
-    const users = Array.isArray(window.cachedUsersList) ? window.cachedUsersList : [];
-    const leaderUsers = users.filter(u => u && !u.isSystemConfigDoc && (String(u.role || '').toLowerCase() === 'leader' || String(u.email || '').toLowerCase().includes('yasser.awad')));
-    const searchPool = leaderUsers.length > 0 ? leaderUsers : users.filter(u => u && !u.isSystemConfigDoc);
-
-    for (const u of searchPool) {
-      const displayName = String(u.name || u.fullName || '').trim();
-      const hay = normTxt(`${displayName} ${u.email || ''}`);
-      if (hay && proj.patterns.some(pat => hay.includes(normTxt(pat)))) {
-        return {
-          displayName: displayName || proj.fallbackLabel,
-          id: String(u.id || '').trim(),
-          email: String(u.email || '').toLowerCase().trim()
-        };
-      }
-    }
-
-    // لو لسه قايمة المستخدمين ما حملتش، نتحقق من خيارات قائمة التيم ليدر في الواجهة أو التصفيات
-    const sel = document.getElementById('engLeaderName');
-    if (sel && sel.options) {
-      for (const opt of sel.options) {
-        const val = String(opt.value || '').trim();
-        const em = String(opt.getAttribute('data-email') || '').toLowerCase().trim();
-        const hay = normTxt(`${val} ${em}`);
-        if (hay && proj.patterns.some(pat => hay.includes(normTxt(pat)))) {
-          return { displayName: val || proj.fallbackLabel, id: String(opt.getAttribute('data-id') || '').trim(), email: em };
-        }
-      }
-    }
-
-    const sheets = Array.isArray(window.cachedClearancesList) ? window.cachedClearancesList : [];
-    for (const s of sheets) {
-      const tl = String(s.teamLeader || '').trim();
-      const hay = normTxt(`${tl} ${s.teamLeaderEmail || ''}`);
-      if (tl && proj.patterns.some(pat => hay.includes(normTxt(pat)))) {
-        return { displayName: tl, id: String(s.teamLeaderId || '').trim(), email: String(s.teamLeaderEmail || '').toLowerCase().trim() };
-      }
-    }
-
-    return { displayName: proj.fallbackLabel, id: '', email: '' };
-  }
-
   function detectProjectKey(sheet) {
     if (!sheet) return null;
-    const sId = String(sheet.teamLeaderId || '').trim();
-    const sEm = String(sheet.teamLeaderEmail || '').toLowerCase().trim();
-    const sRaw = normTxt(`${sheet.teamLeader || ''} ${sheet.leaderName || ''} ${sEm}`);
-
+    const raw = normTxt(`${sheet.teamLeader || ''} ${sheet.leaderName || ''} ${sheet.teamLeaderEmail || ''}`);
+    if (!raw) return null;
     for (const p of PROJECTS) {
-      const reg = resolveRegisteredLeader(p);
-      if (sId && reg.id && sId === reg.id) return p.key;
-      if (sEm && reg.email && sEm === reg.email) return p.key;
-      if (sRaw && reg.displayName && normTxt(sheet.teamLeader || '') === normTxt(reg.displayName)) return p.key;
-      if (sRaw && p.patterns.some(pat => sRaw.includes(normTxt(pat)))) return p.key;
+      if (p.patterns.some(pat => raw.includes(normTxt(pat)))) return p.key;
     }
     return null;
   }
@@ -12613,8 +12564,7 @@
   function calcStats(sheets) {
     const map = {};
     PROJECTS.forEach(p => {
-      const reg = resolveRegisteredLeader(p);
-      map[p.key] = { ...p, leaderLabel: reg.displayName, count: 0, adv: 0, exp: 0 };
+      map[p.key] = { ...p, count: 0, adv: 0, exp: 0 };
     });
     (sheets || []).forEach(s => {
       const st = String(s.status || 'PENDING').toUpperCase().trim();
@@ -12650,7 +12600,7 @@
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black border ${p.badgeCls}">${esc(p.title)}</span>
               <span class="text-[10px] font-bold text-slate-400">${p.count} تصفية</span>
             </div>
-            <div class="text-xs font-extrabold text-white mb-1.5 truncate" title="${esc(p.leaderLabel)}">${esc(p.leaderLabel)}</div>
+            <div class="text-xs font-extrabold text-white mb-1.5 truncate" dir="ltr" style="text-align:right;" title="${esc(p.leaderLabel)}">${esc(p.leaderLabel)}</div>
             <div class="flex items-baseline justify-between border-t border-slate-800/80 pt-2">
               <span class="text-[10px] text-slate-400 font-bold">إجمالي المنصرف</span>
               <span class="text-base font-black font-mono ${p.textCls}">${p.exp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span class="text-[10px] text-slate-400">ج.م</span></span>
@@ -12672,7 +12622,7 @@
         return `
           <tr class="hover:bg-slate-800/40">
             <td class="py-2.5 px-3 font-black ${p.textCls}">${esc(p.title)}</td>
-            <td class="py-2.5 px-3 font-bold text-white">${esc(p.leaderLabel)}</td>
+            <td class="py-2.5 px-3 font-bold text-white" dir="ltr" style="text-align:right;">${esc(p.leaderLabel)}</td>
             <td class="py-2.5 px-3 font-mono text-slate-300">${p.count}</td>
             <td class="py-2.5 px-3 font-mono font-bold text-white">${p.adv.toLocaleString()} ج.م</td>
             <td class="py-2.5 px-3 font-mono font-bold ${p.textCls}">${p.exp.toLocaleString()} ج.م</td>
